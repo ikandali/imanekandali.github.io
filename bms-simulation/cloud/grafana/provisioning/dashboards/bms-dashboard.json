@@ -1,0 +1,222 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": true,
+  "panels": [
+    {
+      "title": "Pack Voltage (V)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": "InfluxDB-BMS",
+      "targets": [
+        {
+          "query": "from(bucket: \"bms-data\")\n  |> range(start: -1h)\n  |> filter(fn: (r) => r._measurement == \"bms_telemetry\" and r._field == \"pack_voltage\")\n  |> aggregateWindow(every: 5s, fn: mean)",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "volt"
+        }
+      }
+    },
+    {
+      "title": "Pack Current (A)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": "InfluxDB-BMS",
+      "targets": [
+        {
+          "query": "from(bucket: \"bms-data\")\n  |> range(start: -1h)\n  |> filter(fn: (r) => r._measurement == \"bms_telemetry\" and r._field == \"pack_current\")\n  |> aggregateWindow(every: 5s, fn: mean)",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "amp"
+        }
+      }
+    },
+    {
+      "title": "State of Charge (%)",
+      "type": "gauge",
+      "gridPos": { "h": 8, "w": 6, "x": 0, "y": 8 },
+      "datasource": "InfluxDB-BMS",
+      "targets": [
+        {
+          "query": "from(bucket: \"bms-data\")\n  |> range(start: -5m)\n  |> filter(fn: (r) => r._measurement == \"bms_telemetry\" and r._field == \"soc\")\n  |> last()",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 100,
+          "unit": "percent",
+          "thresholds": {
+            "steps": [
+              { "color": "red",    "value": 0 },
+              { "color": "orange", "value": 20 },
+              { "color": "green",  "value": 50 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "title": "State of Health (%)",
+      "type": "gauge",
+      "gridPos": { "h": 8, "w": 6, "x": 6, "y": 8 },
+      "datasource": "InfluxDB-BMS",
+      "targets": [
+        {
+          "query": "from(bucket: \"bms-data\")\n  |> range(start: -5m)\n  |> filter(fn: (r) => r._measurement == \"bms_telemetry\" and r._field == \"soh\")\n  |> last()",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 100,
+          "unit": "percent",
+          "thresholds": {
+            "steps": [
+              { "color": "red",    "value": 0 },
+              { "color": "orange", "value": 70 },
+              { "color": "green",  "value": 90 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "title": "Temperature – Max & Avg (°C)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "datasource": "InfluxDB-BMS",
+      "targets": [
+        {
+          "query": "from(bucket: \"bms-data\")\n  |> range(start: -1h)\n  |> filter(fn: (r) => r._measurement == \"bms_telemetry\" and (r._field == \"temp_max\" or r._field == \"temp_avg\"))\n  |> aggregateWindow(every: 5s, fn: mean)",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "celsius"
+        }
+      }
+    },
+    {
+      "title": "Cell Voltages (14S)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "datasource": "InfluxDB-BMS",
+      "targets": [
+        {
+          "query": "from(bucket: \"bms-data\")\n  |> range(start: -1h)\n  |> filter(fn: (r) => r._measurement == \"bms_telemetry\" and r._field =~ /cell_v/)\n  |> aggregateWindow(every: 10s, fn: mean)",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "volt"
+        }
+      }
+    },
+    {
+      "title": "FSM State",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 16 },
+      "datasource": "InfluxDB-BMS",
+      "targets": [
+        {
+          "query": "from(bucket: \"bms-data\")\n  |> range(start: -1m)\n  |> filter(fn: (r) => r._measurement == \"bms_telemetry\" and r._field == \"pack_voltage\")\n  |> last()\n  |> map(fn: (r) => ({r with _value: r.fsm_state}))",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "INIT" },    "1": { "text": "NORMAL" },   "2": { "text": "WARNING" }, "3": { "text": "FAULT" },    "4": { "text": "CRITICAL" }, "5": { "text": "RECOVERY" } } }
+          ]
+        }
+      }
+    },
+    {
+      "title": "Safety Flags",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 16 },
+      "datasource": "InfluxDB-BMS",
+      "targets": [
+        {
+          "query": "from(bucket: \"bms-data\")\n  |> range(start: -1m)\n  |> filter(fn: (r) => r._measurement == \"bms_telemetry\" and r._field == \"safety_flags\")\n  |> last()",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "steps": [
+              { "color": "green", "value": 0 },
+              { "color": "red",   "value": 1 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "title": "Anomaly Events",
+      "type": "table",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 20 },
+      "datasource": "InfluxDB-BMS",
+      "targets": [
+        {
+          "query": "from(bucket: \"bms-data\")\n  |> range(start: -1h)\n  |> filter(fn: (r) => r._measurement == \"bms_anomaly\")\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 50)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "title": "Delta-V Cell Imbalance",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 24 },
+      "datasource": "InfluxDB-BMS",
+      "targets": [
+        {
+          "query": "from(bucket: \"bms-data\")\n  |> range(start: -1h)\n  |> filter(fn: (r) => r._measurement == \"bms_telemetry\" and r._field == \"delta_v\")\n  |> aggregateWindow(every: 5s, fn: mean)",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "fixedColor": "orange", "mode": "fixed" },
+          "unit": "volt",
+          "thresholds": {
+            "steps": [
+              { "color": "green",  "value": 0 },
+              { "color": "yellow", "value": 0.1 },
+              { "color": "red",    "value": 0.15 }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "tags": ["bms", "energy", "end-edge-cloud"],
+  "templating": { "list": [] },
+  "time": { "from": "now-1h", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "BMS – END-EDGE-CLOUD Monitoring",
+  "uid": "bms-dashboard-v1"
+}

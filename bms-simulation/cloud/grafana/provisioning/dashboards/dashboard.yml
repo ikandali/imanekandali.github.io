@@ -1,0 +1,16 @@
+# ---------------------------------------------------------------------------
+# Grafana dashboard provisioning
+# ---------------------------------------------------------------------------
+apiVersion: 1
+
+providers:
+  - name: "BMS Dashboards"
+    orgId: 1
+    folder: "BMS"
+    type: file
+    disableDeletion: false
+    editable: true
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/provisioning/dashboards
+      foldersFromFilesStructure: false

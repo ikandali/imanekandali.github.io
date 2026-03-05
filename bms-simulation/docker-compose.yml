@@ -1,0 +1,109 @@
+# ===========================================================================
+# BMS END–EDGE–CLOUD Simulation – Docker Compose
+# Complete stack: BMS simulator → EDGE gateway → InfluxDB + Telegraf + Grafana
+# ===========================================================================
+# Usage:
+#   docker compose up --build
+#   Open Grafana at http://localhost:3000 (admin / admin)
+# ===========================================================================
+
+services:
+  # -----------------------------------------------------------------------
+  # END Layer – Battery Management System simulator
+  # -----------------------------------------------------------------------
+  bms-end:
+    build: ./end
+    container_name: bms-end
+    volumes:
+      - shared-data:/data
+    environment:
+      CAN_OUTPUT: /data/can_bus.log
+      LOG_OUTPUT: /data/logbook.log
+    restart: unless-stopped
+
+  # -----------------------------------------------------------------------
+  # EDGE Layer – Gateway & Data Engineering
+  # -----------------------------------------------------------------------
+  bms-edge:
+    build: ./edge
+    container_name: bms-edge
+    volumes:
+      - shared-data:/data
+    environment:
+      CAN_INPUT:   /data/can_bus.log
+      MQTT_OUTPUT: /data/mqtt_out.lp
+      STORE_PATH:  /data/edge_store.lp
+    depends_on:
+      - bms-end
+    restart: unless-stopped
+
+  # -----------------------------------------------------------------------
+  # CLOUD Layer – InfluxDB (time-series storage)
+  # -----------------------------------------------------------------------
+  influxdb:
+    image: influxdb:2.7
+    container_name: bms-influxdb
+    ports:
+      - "8086:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE:     setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: bmspassword123
+      DOCKER_INFLUXDB_INIT_ORG:      bms-org
+      DOCKER_INFLUXDB_INIT_BUCKET:   bms-data
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: bms-secret-token
+    volumes:
+      - influxdb-data:/var/lib/influxdb2
+    restart: unless-stopped
+
+  # -----------------------------------------------------------------------
+  # CLOUD Layer – Telegraf (data ingestion)
+  # -----------------------------------------------------------------------
+  telegraf:
+    image: telegraf:1.31
+    container_name: bms-telegraf
+    volumes:
+      - ./cloud/telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
+      - shared-data:/data
+    environment:
+      INFLUX_TOKEN: bms-secret-token
+    depends_on:
+      - influxdb
+      - bms-edge
+    restart: unless-stopped
+
+  # -----------------------------------------------------------------------
+  # CLOUD Layer – Grafana (visualisation & supervision)
+  # -----------------------------------------------------------------------
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: bms-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER:     admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      INFLUX_TOKEN: bms-secret-token
+    volumes:
+      - ./cloud/grafana/provisioning:/etc/grafana/provisioning
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - influxdb
+    restart: unless-stopped
+
+  # -----------------------------------------------------------------------
+  # CLOUD Layer – Mosquitto MQTT broker (optional, for real MQTT path)
+  # -----------------------------------------------------------------------
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: bms-mosquitto
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./cloud/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    restart: unless-stopped
+
+volumes:
+  shared-data:
+  influxdb-data:
+  grafana-data:

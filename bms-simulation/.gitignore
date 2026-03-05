@@ -1,0 +1,15 @@
+# Build artifacts
+build/
+*.o
+*.a
+*.so
+bms_end
+bms_edge
+
+# Docker volumes
+influxdb-data/
+grafana-data/
+
+# Runtime data
+*.log
+*.lp

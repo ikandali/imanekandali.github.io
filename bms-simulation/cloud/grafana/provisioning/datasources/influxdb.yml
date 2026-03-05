@@ -1,0 +1,18 @@
+# ---------------------------------------------------------------------------
+# Grafana datasource provisioning – InfluxDB
+# ---------------------------------------------------------------------------
+apiVersion: 1
+
+datasources:
+  - name: InfluxDB-BMS
+    type: influxdb
+    access: proxy
+    url: http://influxdb:8086
+    jsonData:
+      version: Flux
+      organization: bms-org
+      defaultBucket: bms-data
+    secureJsonData:
+      token: ${INFLUX_TOKEN}
+    isDefault: true
+    editable: true
