@@ -41,8 +41,9 @@ public:
         auto& e = entries_[head_];
         e.timestamp_ms = ts;
         e.severity     = sev;
-        msg.copy(e.message, sizeof(e.message) - 1);
-        e.message[std::min(msg.size(), sizeof(e.message) - 1)] = '\0';
+        auto len = std::min(msg.size(), sizeof(e.message) - 1);
+        msg.copy(e.message, len);
+        e.message[len] = '\0';
         head_ = (head_ + 1) % kMaxEntries;
         if (count_ < kMaxEntries) ++count_;
 

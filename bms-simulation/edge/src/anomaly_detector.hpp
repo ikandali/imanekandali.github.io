@@ -5,6 +5,7 @@
 #include "data_pipeline.hpp"
 #include <deque>
 #include <cmath>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -58,8 +59,10 @@ public:
             Anomaly a;
             a.type = AnomalyType::SAFETY_FLAG;
             a.value = rec.safety_flags;
-            a.description = "Safety flag(s) active: 0x"
-                + std::to_string(rec.safety_flags);
+            std::ostringstream oss;
+            oss << "Safety flag(s) active: 0x" << std::hex
+                << static_cast<int>(rec.safety_flags);
+            a.description = oss.str();
             a.timestamp_ms = rec.timestamp_ms;
             result.push_back(a);
         }
