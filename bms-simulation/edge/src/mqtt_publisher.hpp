@@ -12,6 +12,7 @@
 #include <iomanip>
 #include <iostream>
 #include <cstdlib>
+#include <chrono>
 
 namespace edge {
 
@@ -27,10 +28,13 @@ public:
         // measurement,tag=value field1=v1,field2=v2 timestamp
         std::ostringstream lp;
 
-        // Main telemetry line
+        // Use wall-clock time so InfluxDB timestamps are current (not epoch-zero)
+        auto now_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::system_clock::now().time_since_epoch()).count();
+
+        // Main telemetry line (fsm_state as field for proper Flux querying)
         lp << "bms_telemetry"
            << ",pack=pack01"
-           << ",fsm_state=" << static_cast<int>(rec.fsm_state)
            << " "
            << "pack_voltage=" << std::fixed << std::setprecision(3) << rec.pack_voltage
            << ",pack_current=" << rec.pack_current
@@ -38,7 +42,8 @@ public:
            << ",soh=" << rec.soh_pct
            << ",temp_max=" << rec.temp_max
            << ",temp_avg=" << rec.temp_avg
-           << ",safety_flags=" << static_cast<int>(rec.safety_flags)
+           << ",fsm_state=" << static_cast<int>(rec.fsm_state) << "i"
+           << ",safety_flags=" << static_cast<int>(rec.safety_flags) << "i"
            << ",delta_v=" << DataPipeline::delta_v(rec);
 
         // Add cell voltages
@@ -46,7 +51,7 @@ public:
             lp << ",cell_v" << i << "=" << rec.cell_voltages[i];
         }
 
-        lp << " " << rec.timestamp_ms << "000000"; // ns timestamp
+        lp << " " << now_ns; // wall-clock nanosecond timestamp
         lp << "\n";
 
         // Anomaly events
@@ -56,7 +61,7 @@ public:
                << ",type=" << anomaly_name(a.type)
                << " "
                << "value=" << a.value
-               << " " << a.timestamp_ms << "000000\n";
+               << " " << now_ns << "\n";
         }
 
         // Append to output file

@@ -138,7 +138,7 @@
       "datasource": "InfluxDB-BMS",
       "targets": [
         {
-          "query": "from(bucket: \"bms-data\")\n  |> range(start: -1m)\n  |> filter(fn: (r) => r._measurement == \"bms_telemetry\" and r._field == \"pack_voltage\")\n  |> last()\n  |> map(fn: (r) => ({r with _value: r.fsm_state}))",
+          "query": "from(bucket: \"bms-data\")\n  |> range(start: -5m)\n  |> filter(fn: (r) => r._measurement == \"bms_telemetry\" and r._field == \"fsm_state\")\n  |> last()",
           "refId": "A"
         }
       ],

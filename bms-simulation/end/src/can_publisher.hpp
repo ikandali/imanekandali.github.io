@@ -28,12 +28,13 @@ struct CanFrame {
 
     std::string to_string() const {
         std::ostringstream os;
-        os << std::hex << std::uppercase
-           << "(" << timestamp_ms << ") "
+        os << "(" << std::dec << timestamp_ms << ") "
+           << std::hex << std::uppercase
            << std::setfill('0') << std::setw(3) << id
-           << " [" << static_cast<int>(dlc) << "]";
+           << " [" << std::dec << static_cast<int>(dlc) << "]";
         for (int i = 0; i < dlc; ++i)
-            os << " " << std::setw(2) << static_cast<int>(data[i]);
+            os << " " << std::hex << std::setfill('0') << std::setw(2)
+               << static_cast<int>(data[i]);
         return os.str();
     }
 };
